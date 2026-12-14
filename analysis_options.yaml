@@ -1,0 +1,3 @@
+analyzer:
+  errors:
+    file_names: ignore   # 本專案檔名採用 camelCase

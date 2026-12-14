@@ -13,33 +13,33 @@ const List<Instrument> instrumentCatalog = [
     Tuning('openD', 'Open D', [38, 45, 50, 54, 57, 62]),
     Tuning('dadgad', 'DADGAD', [38, 45, 50, 55, 57, 62]),
   ], [
-    HeadStyle('threeThree', '左3 右3', 3),
-    HeadStyle('sixLeft', '6顆同在左側', 6),
-    HeadStyle('sixRight', '6顆同在右側', 0),
+    HeadStyle('threeThree', '3+3 琴頭（3+3 Headstock）', 3),
+    HeadStyle('sixLeft', '6-in-line 琴頭（單側六弦鈕）', 6),
+    HeadStyle('sixRight', '反向 6-in-line 琴頭（Reverse Headstock）', 0),
   ]),
   Instrument('bass4', '貝斯 (4弦)', [
     Tuning('standard', '標準調弦', [28, 33, 38, 43]),
     Tuning('dropD', 'Drop D', [26, 33, 38, 43]),
     Tuning('halfDown', '降半音', [27, 32, 37, 42], useFlats: true),
   ], [
-    HeadStyle('fourLeft', '4顆同在左側', 4),
-    HeadStyle('twoTwo', '左2 右2', 2),
-    HeadStyle('threeOne', '左3 右1', 3),
-    HeadStyle('fourRight', '4顆同在右側', 0),
+    HeadStyle('fourLeft', '4-in-line 琴頭（單側四弦鈕）', 4),
+    HeadStyle('twoTwo', '2+2 琴頭（2+2 Headstock）', 2),
+    HeadStyle('threeOne', '3+1 琴頭（3+1 Headstock）', 3),
+    HeadStyle('fourRight', '反向 4-in-line 琴頭（Reverse Headstock）', 0),
   ]),
   Instrument('bass5', '貝斯 (5弦)', [
     Tuning('standard', '標準調弦', [23, 28, 33, 38, 43]),
     Tuning('halfDown', '降半音', [22, 27, 32, 37, 42], useFlats: true),
   ], [
-    HeadStyle('fourOne', '左4 右1', 4),
-    HeadStyle('threeTwo', '左3 右2', 3),
-    HeadStyle('fiveLeft', '5顆同在左側', 5),
+    HeadStyle('fourOne', '4+1 琴頭（4+1 Headstock）', 4),
+    HeadStyle('threeTwo', '3+2 琴頭（3+2 Headstock）', 3),
+    HeadStyle('fiveLeft', '5-in-line 琴頭（單側五弦鈕）', 5),
   ]),
   Instrument('guitar7', '吉他 (7弦)', [
     Tuning('standard', '標準調弦', [35, 40, 45, 50, 55, 59, 64]),
     Tuning('dropA', 'Drop A', [33, 40, 45, 50, 55, 59, 64]),
   ], [
-    HeadStyle('fourThree', '左4 右3', 4),
-    HeadStyle('sevenLeft', '7顆同在左側', 7),
+    HeadStyle('fourThree', '4+3 琴頭（4+3 Headstock）', 4),
+    HeadStyle('sevenLeft', '7-in-line 琴頭（單側七弦鈕）', 7),
   ]),
 ];

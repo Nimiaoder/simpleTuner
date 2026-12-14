@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/appColors.dart';
 import 'headstockLayout.dart';
+import 'headstockShape.dart';
 
 class HeadstockPainter extends CustomPainter {
   final HeadstockLayout layout;
@@ -8,46 +9,102 @@ class HeadstockPainter extends CustomPainter {
   final Color activeColor;
   HeadstockPainter(this.layout, this.activeString, this.activeColor);
 
+  static const _chrome = [Color(0xFFF4F6F8), Color(0xFF8D969E), Color(0xFFD5DADF)];
+
+  Paint _metal(Rect rect) => Paint()
+    ..shader = const LinearGradient(
+            begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _chrome)
+        .createShader(rect);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2, half = layout.headHalf, nut = layout.nutY;
-    final wood = Paint()..color = AppColors.maple;
-    canvas.drawRRect(
-        RRect.fromLTRBAndCorners(cx - half, 4, cx + half, nut,
-            topLeft: const Radius.circular(40), topRight: const Radius.circular(40)),
-        wood);
-    // 指板與琴衍
-    canvas.drawRect(Rect.fromLTRB(cx - half * 0.75, nut, cx + half * 0.75, size.height),
+    _paintNeck(canvas, size);
+    _paintShafts(canvas);
+    _paintHead(canvas);
+    _paintStrings(canvas, size);
+  }
+
+  void _paintNeck(Canvas canvas, Size size) {
+    final c = layout.centerX, half = layout.neckHalf, nut = layout.nutY;
+    canvas.drawRect(Rect.fromLTRB(c - half, nut, c + half, size.height),
         Paint()..color = AppColors.rosewood);
     final fret = Paint()
-      ..color = Colors.white54
-      ..strokeWidth = 2;
-    for (var y = nut + 32; y < size.height; y += 32) {
-      canvas.drawLine(Offset(cx - half * 0.75, y), Offset(cx + half * 0.75, y), fret);
+      ..color = const Color(0xFFB8BEC4)
+      ..strokeWidth = 2.5;
+    for (var y = nut + 30; y < size.height; y += 30) {
+      canvas.drawLine(Offset(c - half, y), Offset(c + half, y), fret);
     }
-    canvas.drawRect(Rect.fromLTRB(cx - half * 0.75, nut - 3, cx + half * 0.75, nut + 3),
-        Paint()..color = Colors.white);
+  }
 
+  /// 弦鈕與轉軸 (畫在琴頭下層)
+  void _paintShafts(Canvas canvas) {
     for (var i = 0; i < layout.stringCount; i++) {
-      final peg = layout.peg(i), x = layout.stringX(i);
-      final active = i == activeString;
-      final line = Paint()
-        ..color = active ? activeColor : const Color(0xFF6E747A)
-        ..strokeWidth = (active ? 2.0 : 0) + 1 + (layout.stringCount - i) * 0.45
-        ..style = PaintingStyle.stroke;
-      if (active) {
-        canvas.drawLine(Offset(x, nut), Offset(x, size.height),
+      final post = layout.post(i), button = layout.button(i);
+      canvas.drawLine(
+          post,
+          button,
+          Paint()
+            ..color = const Color(0xFFAAB2BA)
+            ..strokeWidth = 5);
+      final rect = Rect.fromCenter(
+          center: button, width: 15, height: (layout.step * 0.6).clamp(14, 28).toDouble());
+      canvas.drawOval(rect, _metal(rect));
+      if (i == activeString) {
+        canvas.drawOval(
+            rect.inflate(2),
             Paint()
+              ..color = activeColor
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3);
+      }
+    }
+  }
+
+  void _paintHead(Canvas canvas) {
+    final path = HeadstockShape().create(layout);
+    canvas.drawShadow(path, Colors.black, 6, false);
+    canvas.drawPath(
+        path,
+        Paint()
+          ..shader = const LinearGradient(
+                  colors: [Color(0xFFC39A5F), AppColors.maple, Color(0xFFB98D52)])
+              .createShader(path.getBounds()));
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = const Color(0xFF6B4A2B)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2);
+  }
+
+  void _paintStrings(Canvas canvas, Size size) {
+    final c = layout.centerX, half = layout.neckHalf, nut = layout.nutY;
+    canvas.drawRect(Rect.fromLTRB(c - half, nut - 3, c + half, nut + 3),
+        Paint()..color = const Color(0xFFF3EEDF));
+    for (var i = 0; i < layout.stringCount; i++) {
+      final post = layout.post(i), x = layout.stringX(i);
+      final active = i == activeString;
+      final washer = Rect.fromCircle(center: post, radius: 8);
+      canvas.drawCircle(post, 8, _metal(washer));
+      final path = Path()
+        ..moveTo(x, size.height)
+        ..lineTo(x, nut)
+        ..lineTo(post.dx, post.dy);
+      final width = 1 + (layout.stringCount - i) * 0.4;
+      final line = Paint()..style = PaintingStyle.stroke;
+      if (active) {
+        canvas.drawPath(
+            path,
+            line
               ..color = activeColor.withAlpha(90)
-              ..strokeWidth = 10);
+              ..strokeWidth = width + 7);
       }
       canvas.drawPath(
-          Path()
-            ..moveTo(x, size.height)
-            ..lineTo(x, nut)
-            ..lineTo(peg.dx, peg.dy),
-          line);
-      canvas.drawCircle(peg, 9, Paint()..color = active ? activeColor : Colors.blueGrey.shade200);
+          path,
+          line
+            ..color = active ? activeColor : const Color(0xFF55585C)
+            ..strokeWidth = width);
+      canvas.drawCircle(post, 3, Paint()..color = active ? activeColor : const Color(0xFF4B5055));
     }
   }
 

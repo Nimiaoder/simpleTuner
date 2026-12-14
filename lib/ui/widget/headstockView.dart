@@ -15,7 +15,7 @@ class HeadstockView extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final c = controller;
         final layout = HeadstockLayout(box.biggest, c.notes.length, c.headStyle.leftCount);
-        final chipWidth = min(layout.pegLeftX - 14, 120.0);
+        final chipWidth = min(box.maxWidth * 0.3, 112.0);
         return Stack(children: [
           Positioned.fill(
             child: CustomPaint(
@@ -25,8 +25,10 @@ class HeadstockView extends StatelessWidget {
           ),
           for (var i = 0; i < c.notes.length; i++)
             Positioned(
-              top: layout.peg(i).dy - layout.chipHeight / 2,
-              left: layout.isLeft(i) ? layout.pegLeftX - 14 - chipWidth : layout.pegRightX + 14,
+              top: layout.button(i).dy - layout.chipHeight / 2,
+              left: (layout.button(i).dx + (layout.isLeft(i) ? -12 - chipWidth : 12))
+                  .clamp(0, box.maxWidth - chipWidth)
+                  .toDouble(),
               width: chipWidth,
               height: layout.chipHeight,
               child: NoteChip(controller: c, index: i),

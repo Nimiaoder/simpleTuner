@@ -1,13 +1,13 @@
 name: simpletuner
 description: 簡易調音器
 publish_to: none
-version: 1.1.0+2
+version: 1.2.0+3
 environment:
   sdk: ">=3.4.0 <4.0.0"
 dependencies:
   flutter:
     sdk: flutter
-  record: ^6.0.0
+  record: ^6.0.0 # streamBufferSize 需要 6.x
   audioplayers: ^6.0.0
   shared_preferences: ^2.3.0
   wakelock_plus: ^1.2.8

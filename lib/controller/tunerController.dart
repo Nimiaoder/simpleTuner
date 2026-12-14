@@ -163,17 +163,21 @@ class TunerController extends ChangeNotifier {
     if (isPlaying) return;
     final hz = _detector.detect(frame);
     if (hz == null) {
-      if (++_silentFrames == 30) _clearReading(); // 約 1.5 秒無聲後歸零
+      if (++_silentFrames == 15) _clearReading(); // 約 0.35 秒無聲後歸位
       return;
     }
     _silentFrames = 0;
     // 換音時丟掉舊資料，再取中位數濾掉跳動
     if (_recent.isNotEmpty && (hz / _recent.last - 1).abs() > 0.06) _recent.clear();
     _recent.add(hz);
-    if (_recent.length > 5) _recent.removeAt(0);
+    if (_recent.length > 3) _recent.removeAt(0);
     var value = (_recent.toList()..sort())[_recent.length ~/ 2];
 
-    if (autoMode) _detectString(value);
+    if (autoMode) {
+      // 沒有任何弦接近、但低八度有，視為泛音
+      if (!_isNearString(value) && _isNearString(value / 2)) value /= 2;
+      _detectString(value);
+    }
     final target = notes[selectedString];
     // 撥弦時常偵測到高八度泛音，折回目標八度
     if ((target.centsFrom(value, a4) - 1200).abs() < 100) {
@@ -185,7 +189,10 @@ class TunerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 連續 3 次最接近同一條弦才切換，避免亂跳
+  bool _isNearString(double hz) =>
+      notes.any((note) => note.centsFrom(hz, a4).abs() < 100);
+
+  /// 連續 2 次最接近同一條弦就切換
   void _detectString(double hz) {
     var best = 0;
     for (var i = 1; i < notes.length; i++) {
@@ -193,7 +200,7 @@ class TunerController extends ChangeNotifier {
     }
     _candidateHits = best == _candidate ? _candidateHits + 1 : 1;
     _candidate = best;
-    if (_candidateHits >= 3 && selectedString != best) {
+    if (_candidateHits >= 2 && selectedString != best) {
       selectedString = best;
       _inTuneHits = 0;
     }
@@ -201,7 +208,7 @@ class TunerController extends ChangeNotifier {
 
   void _checkInTune() {
     _inTuneHits = isInTune ? _inTuneHits + 1 : 0;
-    if (_inTuneHits == 10) {
+    if (_inTuneHits == 20) {
       tunedStrings.add(selectedString);
       HapticFeedback.mediumImpact();
     } else if (cents.abs() > 15) {

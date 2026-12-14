@@ -30,17 +30,15 @@ class SelectorBar extends StatelessWidget {
       ]),
       Row(children: [
         _menu(c.headStyle, c.instrument.headStyles, (e) => e.label, c.selectHeadStyle),
+      ]),
+      Row(children: [
+        const Text('自動判斷弦'),
+        Switch(value: c.autoMode, onChanged: c.setAutoMode),
+        const Spacer(),
         IconButton(onPressed: () => c.changeA4(-1), icon: const Icon(Icons.remove), tooltip: '降低基準音'),
         Text('A4=${c.a4.round()}'),
         IconButton(onPressed: () => c.changeA4(1), icon: const Icon(Icons.add), tooltip: '提高基準音'),
       ]),
-      SwitchListTile(
-        dense: true,
-        contentPadding: EdgeInsets.zero,
-        title: const Text('自動判斷目前的弦'),
-        value: c.autoMode,
-        onChanged: c.setAutoMode,
-      ),
     ]);
   }
 }

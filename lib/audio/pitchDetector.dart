@@ -5,7 +5,8 @@ import 'dart:typed_data';
 class PitchDetector {
   final int sampleRate;
   static const _minHz = 27.0, _maxHz = 500.0;
-  static const _threshold = 0.15, _noiseGate = 0.008;
+  static const _threshold = 0.15, _noiseGate = 0.002;
+  static const _fallback = 0.35;
   PitchDetector(this.sampleRate);
 
   /// 回傳頻率 (Hz)；太小聲或無法判斷時回傳 null
@@ -43,8 +44,15 @@ class PitchDetector {
       d[tau] = sum == 0 ? 1 : diff * tau / sum;
     }
 
+    // 沒有低於門檻的週期時 (撥弦瞬間、尾音)，退而取最小值
+    var best = tauMin;
+    for (var tau = tauMin + 1; tau < tauMax - 1; tau++) {
+      if (d[tau] < d[best]) best = tau;
+    }
+    final limit = d[best] < _threshold ? _threshold : _fallback;
+
     for (var tau = tauMin; tau < tauMax - 1; tau++) {
-      if (d[tau] >= _threshold) continue;
+      if (d[tau] >= limit) continue;
       while (tau + 1 < tauMax - 1 && d[tau + 1] < d[tau]) {
         tau++;
       }

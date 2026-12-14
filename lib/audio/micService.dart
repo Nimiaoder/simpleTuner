@@ -5,7 +5,7 @@ import 'package:record/record.dart';
 /// 麥克風串流：輸出固定長度、彼此重疊的取樣區塊
 class MicService {
   static const sampleRate = 44100;
-  static const _frameSize = 4096, _hopSize = 2048;
+  static const _frameSize = 4096, _hopSize = 1024;
 
   final _recorder = AudioRecorder();
   final List<double> _buffer = [];
@@ -19,13 +19,15 @@ class MicService {
       encoder: AudioEncoder.pcm16bits,
       sampleRate: sampleRate,
       numChannels: 1,
+      streamBufferSize: 2048,
     ));
     _subscription = stream.listen((chunk) {
       _append(chunk);
-      while (_buffer.length >= _frameSize) {
-        onFrame(Float64List.fromList(_buffer.sublist(0, _frameSize)));
-        _buffer.removeRange(0, _hopSize);
-      }
+      if (_buffer.length < _frameSize) return;
+      // 只分析最新的區塊，避免處理不及造成延遲累積
+      final skip = (_buffer.length - _frameSize) ~/ _hopSize * _hopSize;
+      onFrame(Float64List.fromList(_buffer.sublist(skip, skip + _frameSize)));
+      _buffer.removeRange(0, skip + _hopSize);
     });
     return true;
   }

@@ -5,12 +5,13 @@ import 'dart:typed_data';
 class PitchDetector {
   final int sampleRate;
   static const _minHz = 27.0, _maxHz = 500.0;
-  static const _threshold = 0.15, _noiseGate = 0.002;
-  static const _fallback = 0.35;
+  static const _threshold = 0.15, _startGate = 0.005, _holdGate = 0.0025;
+  static const _fallback = 0.25;
   PitchDetector(this.sampleRate);
 
   /// 回傳頻率 (Hz)；太小聲或無法判斷時回傳 null
-  double? detect(Float64List input) {
+  /// [sustaining] 為 true 代表正在追蹤一個音，用較低門檻保留尾音
+  double? detect(Float64List input, {bool sustaining = false}) {
     final n = input.length ~/ 2;
     final x = Float64List(n);
     var mean = 0.0;
@@ -24,7 +25,7 @@ class PitchDetector {
       x[i] -= mean;
       energy += x[i] * x[i];
     }
-    if (sqrt(energy / n) < _noiseGate) return null;
+    if (sqrt(energy / n) < (sustaining ? _holdGate : _startGate)) return null;
 
     final rate = sampleRate / 2;
     final tauMin = (rate / _maxHz).floor();

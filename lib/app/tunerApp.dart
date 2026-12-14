@@ -10,7 +10,7 @@ class TunerApp extends StatelessWidget {
         title: '簡易調音器',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          brightness: Brightness.dark,
+          brightness: Brightness.light,
           colorSchemeSeed: AppColors.brass,
           scaffoldBackgroundColor: AppColors.background,
         ),

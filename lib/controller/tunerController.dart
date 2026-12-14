@@ -26,6 +26,9 @@ class TunerController extends ChangeNotifier {
   final _detector = PitchDetector(MicService.sampleRate);
   final _store = SettingsStore();
   final List<double> _recent = [];
+  static const _stableFrames = 3;
+  double _lastHz = 0;
+  int _stableHits = 0;
 
   Instrument instrument = instrumentCatalog.first;
   late Tuning tuning = instrument.tunings.first;
@@ -153,6 +156,7 @@ class TunerController extends ChangeNotifier {
 
   void _clearReading() {
     _recent.clear();
+    _stableHits = 0;
     frequency = null;
     cents = 0;
     _inTuneHits = 0;
@@ -161,7 +165,8 @@ class TunerController extends ChangeNotifier {
 
   void _onFrame(Float64List frame) {
     if (isPlaying) return;
-    final hz = _detector.detect(frame);
+    final raw = _detector.detect(frame, sustaining: frequency != null);
+    final hz = raw != null && _isInRange(raw) && _isStable(raw) ? raw : null;
     if (hz == null) {
       if (++_silentFrames == 15) _clearReading(); // 約 0.35 秒無聲後歸位
       return;
@@ -187,6 +192,18 @@ class TunerController extends ChangeNotifier {
     cents = target.centsFrom(value, a4);
     _checkInTune();
     notifyListeners();
+  }
+
+  /// 忽略超出樂器音域的聲音 (高八度泛音仍保留)
+  bool _isInRange(double hz) =>
+      hz > notes.first.frequency(a4) * 0.8 && hz < notes.last.frequency(a4) * 2.2;
+
+  /// 琴弦音高穩定，人聲與雜音會飄動：連續幾次相近才採用
+  bool _isStable(double hz) {
+    final close = _lastHz > 0 && (hz / _lastHz - 1).abs() < 0.03;
+    _lastHz = hz;
+    _stableHits = close ? _stableHits + 1 : 1;
+    return _stableHits >= _stableFrames;
   }
 
   bool _isNearString(double hz) =>

@@ -8,7 +8,7 @@ class HeadstockShape {
 
   /// 單側琴頭：斜向弦鈕邊 + 頂端圓弧琴首
   Path _inLine(HeadstockLayout l) {
-    final nut = l.nutY, step = l.step, top = HeadstockLayout.top;
+    final nut = l.nutY, step = l.step, top = l.top;
     double x(double units) => l.centerX + l.side * l.neckHalf * units;
     final topPostY = nut - step * (l.stringCount - 0.3);
     return Path()
@@ -24,7 +24,7 @@ class HeadstockShape {
   /// 雙側琴頭：上寬下窄 + 頂端雙弧 (open book)
   Path _symmetric(HeadstockLayout l) {
     final c = l.centerX, n = l.neckHalf, nut = l.nutY;
-    const top = HeadstockLayout.top;
+    final top = l.top;
     return Path()
       ..moveTo(c - n, nut)
       ..cubicTo(c - n, nut - 20, c - n * 1.5, nut - 16, c - n * 1.5, nut - 44)

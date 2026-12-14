@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../controller/tunerController.dart';
+import 'widget/woodBackground.dart';
+import 'widget/glassPanel.dart';
 import 'widget/headstockView.dart';
 import 'widget/selectorBar.dart';
 import 'widget/tunerGauge.dart';
@@ -36,21 +38,28 @@ class _TunerPageState extends State<TunerPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: ListenableBuilder(
-            listenable: _controller,
-            builder: (context, _) => Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(children: [
-                SelectorBar(controller: _controller),
-                Expanded(flex: 6, child: HeadstockView(controller: _controller)),
-                if (!_controller.hasPermission)
-                  TextButton(
-                    onPressed: _controller.start,
-                    child: const Text('無法使用麥克風。請到系統設定允許權限後，點此重試'),
-                  ),
-                Expanded(flex: 4, child: TunerGauge(controller: _controller)),
-              ]),
+        body: WoodBackground(
+          child: SafeArea(
+            child: ListenableBuilder(
+              listenable: _controller,
+              builder: (context, _) => Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(children: [
+                  GlassPanel(child: SelectorBar(controller: _controller)),
+                  const SizedBox(height: 8),
+                  Expanded(
+                      flex: 6,
+                      child: GlassPanel(child: HeadstockView(controller: _controller))),
+                  if (!_controller.hasPermission)
+                    TextButton(
+                      onPressed: _controller.start,
+                      child: const Text('無法使用麥克風。請到系統設定允許權限後，點此重試'),
+                    ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                      flex: 4, child: GlassPanel(child: TunerGauge(controller: _controller))),
+                ]),
+              ),
             ),
           ),
         ),

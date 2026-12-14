@@ -9,13 +9,31 @@ class SelectorBar extends StatelessWidget {
 
   Widget _menu<T>(T value, List<T> items, String Function(T) label, void Function(T) onChanged) =>
       Expanded(
-        child: DropdownButton<T>(
-          value: value,
-          isExpanded: true,
-          items: [for (final item in items) DropdownMenuItem(value: item, child: Text(label(item)))],
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
+        child: Container(
+          height: 40,
+          margin: const EdgeInsets.all(3),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: const Color(0x8CFFFFFF),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0x408A5A2B)),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              value: value,
+              isExpanded: true,
+              borderRadius: BorderRadius.circular(20),
+              dropdownColor: const Color(0xF7FFF6E8),
+              items: [
+                for (final item in items)
+                  DropdownMenuItem(
+                      value: item, child: Text(label(item), overflow: TextOverflow.ellipsis)),
+              ],
+              onChanged: (v) {
+                if (v != null) onChanged(v);
+              },
+            ),
+          ),
         ),
       );
 
@@ -25,7 +43,6 @@ class SelectorBar extends StatelessWidget {
     return Column(children: [
       Row(children: [
         _menu(c.instrument, instrumentCatalog, (e) => e.label, c.selectInstrument),
-        const SizedBox(width: 12),
         _menu(c.tuning, c.instrument.tunings, (e) => e.label, c.selectTuning),
       ]),
       Row(children: [

@@ -35,7 +35,7 @@ class NeedlePainter extends CustomPainter {
           point(v.toDouble(), radius * (v % 25 == 0 ? 0.84 : 0.91)),
           point(v.toDouble(), radius),
           Paint()
-            ..color = v.abs() <= zone ? AppColors.inTune : Colors.white38
+            ..color = v.abs() <= zone ? AppColors.inTune : AppColors.ink.withAlpha(100)
             ..strokeWidth = v == 0 ? 4 : 2);
     }
     canvas.drawLine(

@@ -13,7 +13,7 @@ class TunerGauge extends StatelessWidget {
     final c = controller;
     final note = c.notes[c.selectedString];
     final hz = c.frequency;
-    final color = hz == null ? Colors.white38 : (c.isInTune ? AppColors.inTune : AppColors.offTune);
+    final color = hz == null ? AppColors.ink.withAlpha(140) : (c.isInTune ? AppColors.inTune : AppColors.offTune);
     return Column(children: [
       Expanded(
         child: TweenAnimationBuilder<double>(

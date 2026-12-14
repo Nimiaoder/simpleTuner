@@ -9,7 +9,9 @@ class HeadstockLayout {
   final int leftCount;
   HeadstockLayout(this.size, this.stringCount, this.leftCount);
 
-  static const top = 6.0;
+  int get _rows => max(leftCount, stringCount - leftCount);
+
+  double get _maxNutY => size.height * 0.84;
 
   bool get isInLine => leftCount == 0 || leftCount == stringCount;
 
@@ -17,9 +19,13 @@ class HeadstockLayout {
   double get side => leftCount == 0 ? -1 : 1;
 
   double get centerX => size.width * (isInLine ? 0.5 + 0.12 * side : 0.5);
-  double get neckHalf => min(size.width * 0.1, 42);
-  double get nutY => size.height * 0.84;
-  double get step => (nutY - top - 30) / max(leftCount, stringCount - leftCount);
+  double get neckHalf => min(size.width * 0.09, 36);
+  /// 弦鈕間距設上限，避免琴頭過長
+  double get step => min((_maxNutY - 36) * 0.85 / _rows, 46);
+
+  /// 琴頭在可用空間內垂直置中
+  double get top => 6 + (_maxNutY - 36 - step * _rows) / 2;
+  double get nutY => top + step * _rows + 30;
   double get chipHeight => min(step - 2, 44);
 
   bool isLeft(int index) => index < leftCount;

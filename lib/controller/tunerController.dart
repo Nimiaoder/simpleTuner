@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../audio/micService.dart';
 import '../audio/pitchDetector.dart';
+import '../audio/pitchStabilizer.dart';
 import '../audio/tonePlayer.dart';
 import '../data/tuningCatalog.dart';
 import '../model/headStyle.dart';
@@ -15,6 +16,7 @@ import '../service/settingsStore.dart';
 /// 調音器的狀態與邏輯，畫面只負責顯示
 class TunerController extends ChangeNotifier {
   static const inTuneCents = 5.0;
+  static const defaultA4 = 440.0, minA4 = 430.0, maxA4 = 450.0;
 
   TunerController() {
     _player.onComplete.listen((_) => stopTone());
@@ -25,15 +27,12 @@ class TunerController extends ChangeNotifier {
   bool isPlaying = false;
   final _detector = PitchDetector(MicService.sampleRate);
   final _store = SettingsStore();
-  final List<double> _recent = [];
-  static const _stableFrames = 3;
-  double _lastHz = 0;
-  int _stableHits = 0;
+  final _stabilizer = PitchStabilizer();
 
   Instrument instrument = instrumentCatalog.first;
   late Tuning tuning = instrument.tunings.first;
   late HeadStyle headStyle = instrument.headStyles.first;
-  double a4 = 440;
+  double a4 = defaultA4;
   bool autoMode = true;
 
   int selectedString = 0;
@@ -61,7 +60,7 @@ class TunerController extends ChangeNotifier {
     final styleId = await _store.read('headStyle');
     headStyle = instrument.headStyles.firstWhere((e) => e.id == styleId,
         orElse: () => instrument.headStyles.first);
-    a4 = double.tryParse(await _store.read('a4') ?? '') ?? 440;
+    a4 = double.tryParse(await _store.read('a4') ?? '') ?? defaultA4;
     notifyListeners();
   }
 
@@ -134,11 +133,13 @@ class TunerController extends ChangeNotifier {
 
   void changeA4(int delta) {
     stopTone();
-    a4 = (a4 + delta).clamp(430, 450).toDouble();
+    a4 = (a4 + delta).clamp(minA4, maxA4).toDouble();
     tunedStrings.clear();
     _store.write('a4', a4);
     _clearReading();
   }
+
+  void resetA4() => changeA4((defaultA4 - a4).round());
 
   /// 手動點選某條弦 (同時關閉自動判斷)
   void selectString(int index) {
@@ -155,8 +156,7 @@ class TunerController extends ChangeNotifier {
   }
 
   void _clearReading() {
-    _recent.clear();
-    _stableHits = 0;
+    _stabilizer.reset();
     frequency = null;
     cents = 0;
     _inTuneHits = 0;
@@ -166,17 +166,13 @@ class TunerController extends ChangeNotifier {
   void _onFrame(Float64List frame) {
     if (isPlaying) return;
     final raw = _detector.detect(frame, sustaining: frequency != null);
-    final hz = raw != null && _isInRange(raw) && _isStable(raw) ? raw : null;
+    final hz = raw != null && _isPlausible(raw) ? _stabilizer.add(raw) : null;
     if (hz == null) {
-      if (++_silentFrames == 15) _clearReading(); // 約 0.35 秒無聲後歸位
+      if (++_silentFrames == 25) _clearReading(); // 約 0.6 秒無聲後歸位
       return;
     }
     _silentFrames = 0;
-    // 換音時丟掉舊資料，再取中位數濾掉跳動
-    if (_recent.isNotEmpty && (hz / _recent.last - 1).abs() > 0.06) _recent.clear();
-    _recent.add(hz);
-    if (_recent.length > 3) _recent.removeAt(0);
-    var value = (_recent.toList()..sort())[_recent.length ~/ 2];
+    var value = hz;
 
     if (autoMode) {
       // 沒有任何弦接近、但低八度有，視為泛音
@@ -194,16 +190,13 @@ class TunerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 忽略超出樂器音域的聲音 (高八度泛音仍保留)
-  bool _isInRange(double hz) =>
-      hz > notes.first.frequency(a4) * 0.8 && hz < notes.last.frequency(a4) * 2.2;
-
-  /// 琴弦音高穩定，人聲與雜音會飄動：連續幾次相近才採用
-  bool _isStable(double hz) {
-    final close = _lastHz > 0 && (hz / _lastHz - 1).abs() < 0.03;
-    _lastHz = hz;
-    _stableHits = close ? _stableHits + 1 : 1;
-    return _stableHits >= _stableFrames;
+  /// 這個音高是否可能來自目前的樂器：
+  /// 要在樂器音域內 (高八度泛音仍保留)；手動選弦時還要接近目標音
+  bool _isPlausible(double hz) {
+    if (hz < notes.first.frequency(a4) * 0.8 || hz > notes.last.frequency(a4) * 2.2) return false;
+    if (autoMode) return true;
+    final target = notes[selectedString];
+    return target.centsFrom(hz, a4).abs() < 400 || target.centsFrom(hz / 2, a4).abs() < 400;
   }
 
   bool _isNearString(double hz) =>

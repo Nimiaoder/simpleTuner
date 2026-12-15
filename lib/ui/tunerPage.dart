@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../controller/tunerController.dart';
+import '../app/appColors.dart';
+import 'menu/appMenu.dart';
 import 'widget/woodBackground.dart';
 import 'widget/glassPanel.dart';
 import 'widget/headstockView.dart';
@@ -38,6 +40,7 @@ class _TunerPageState extends State<TunerPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+        drawer: AppMenu(controller: _controller),
         body: WoodBackground(
           child: SafeArea(
             child: ListenableBuilder(
@@ -45,6 +48,17 @@ class _TunerPageState extends State<TunerPage> {
               builder: (context, _) => Padding(
                 padding: const EdgeInsets.all(10),
                 child: Column(children: [
+                  Row(children: [
+                    Builder(
+                      builder: (context) => IconButton(
+                          onPressed: Scaffold.of(context).openDrawer,
+                          icon: const Icon(Icons.menu),
+                          tooltip: '選單'),
+                    ),
+                    const Text('簡易調音器',
+                        style: TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.ink)),
+                  ]),
                   GlassPanel(child: SelectorBar(controller: _controller)),
                   const SizedBox(height: 8),
                   Expanded(

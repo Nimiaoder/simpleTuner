@@ -51,10 +51,6 @@ class SelectorBar extends StatelessWidget {
       Row(children: [
         const Text('自動判斷弦'),
         Switch(value: c.autoMode, onChanged: c.setAutoMode),
-        const Spacer(),
-        IconButton(onPressed: () => c.changeA4(-1), icon: const Icon(Icons.remove), tooltip: '降低基準音'),
-        Text('A4=${c.a4.round()}'),
-        IconButton(onPressed: () => c.changeA4(1), icon: const Icon(Icons.add), tooltip: '提高基準音'),
       ]),
     ]);
   }

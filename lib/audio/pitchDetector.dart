@@ -5,8 +5,12 @@ import 'dart:typed_data';
 class PitchDetector {
   final int sampleRate;
   static const _minHz = 27.0, _maxHz = 500.0;
-  static const _threshold = 0.15, _startGate = 0.005, _holdGate = 0.0025;
-  static const _fallback = 0.25;
+  /// 週期清晰度門檻 (越小越嚴格)：起音要求嚴格以排除雜音，持續中放寬以保留尾音
+  static const _startClarity = 0.12, _sustainClarity = 0.22;
+
+  /// 音量下限，實際門檻會依環境底噪自動調整
+  static const _startGate = 0.0006, _holdGate = 0.0003;
+  double _floor = double.infinity;
   PitchDetector(this.sampleRate);
 
   /// 回傳頻率 (Hz)；太小聲或無法判斷時回傳 null
@@ -25,7 +29,10 @@ class PitchDetector {
       x[i] -= mean;
       energy += x[i] * x[i];
     }
-    if (sqrt(energy / n) < (sustaining ? _holdGate : _startGate)) return null;
+    final rms = sqrt(energy / n);
+    if (rms < _floor) _floor = rms;
+    final gate = sustaining ? max(_floor * 1.6, _holdGate) : max(_floor * 3, _startGate);
+    if (rms < gate) return _reject(rms);
 
     final rate = sampleRate / 2;
     final tauMin = (rate / _maxHz).floor();
@@ -45,12 +52,7 @@ class PitchDetector {
       d[tau] = sum == 0 ? 1 : diff * tau / sum;
     }
 
-    // 沒有低於門檻的週期時 (撥弦瞬間、尾音)，退而取最小值
-    var best = tauMin;
-    for (var tau = tauMin + 1; tau < tauMax - 1; tau++) {
-      if (d[tau] < d[best]) best = tau;
-    }
-    final limit = d[best] < _threshold ? _threshold : _fallback;
+    final limit = sustaining ? _sustainClarity : _startClarity;
 
     for (var tau = tauMin; tau < tauMax - 1; tau++) {
       if (d[tau] >= limit) continue;
@@ -63,6 +65,12 @@ class PitchDetector {
       final shift = denom == 0 ? 0.0 : (a - c) / (2 * denom);
       return rate / (tau + shift);
     }
+    return _reject(rms);
+  }
+
+  /// 判定為非琴弦聲時，讓底噪估計緩慢跟上目前音量
+  double? _reject(double rms) {
+    _floor += (rms - _floor) * 0.01;
     return null;
   }
 }

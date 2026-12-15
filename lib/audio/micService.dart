@@ -15,12 +15,13 @@ class MicService {
   /// 回傳 false 代表沒有麥克風權限
   Future<bool> start(void Function(Float64List frame) onFrame) async {
     if (!await _recorder.hasPermission()) return false;
-    final stream = await _recorder.startStream(const RecordConfig(
-      encoder: AudioEncoder.pcm16bits,
-      sampleRate: sampleRate,
-      numChannels: 1,
-      streamBufferSize: 2048,
-    ));
+    Stream<Uint8List> stream;
+    try {
+      stream = await _recorder.startStream(_config(AndroidAudioSource.unprocessed));
+    } catch (_) {
+      // 部分機型不支援未處理音源，改用一般麥克風
+      stream = await _recorder.startStream(_config(AndroidAudioSource.mic));
+    }
     _subscription = stream.listen((chunk) {
       _append(chunk);
       if (_buffer.length < _frameSize) return;
@@ -31,6 +32,29 @@ class MicService {
     });
     return true;
   }
+
+  /// 兩個平台共用的收音設定：一律使用手機內建麥克風，並關閉所有語音處理
+  /// (降噪、回音消除、自動增益)，因為這些處理針對人聲，會把持續的琴音當成雜訊壓掉。
+  /// [source] 只對 Android 有效，iOS 沒有對應的選項。
+  RecordConfig _config(AndroidAudioSource source) => RecordConfig(
+        encoder: AudioEncoder.pcm16bits,
+        sampleRate: sampleRate,
+        numChannels: 1,
+        streamBufferSize: 2048,
+        autoGain: false,
+        echoCancel: false,
+        noiseSuppress: false,
+        androidConfig: AndroidRecordConfig(audioSource: source, manageBluetooth: false),
+        iosConfig: const IosRecordConfig(
+          // 不含 allowBluetooth：避免輸入被切到藍牙耳機麥克風 (A2DP 只影響輸出)
+          categoryOptions: [
+            IosAudioCategoryOption.defaultToSpeaker,
+            IosAudioCategoryOption.allowBluetoothA2DP,
+          ],
+          // 否則 iOS 錄音期間不會有調準時的震動提示
+          allowHapticsAndSystemSoundsDuringRecording: true,
+        ),
+      );
 
   void _append(Uint8List chunk) {
     final bytes = _oddByte == null ? chunk : Uint8List.fromList([_oddByte!, ...chunk]);

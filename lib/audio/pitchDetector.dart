@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'dart:typed_data';
+import '../model/inputStats.dart';
 
 /// YIN 音高偵測。先降取樣一半以節省運算。
 class PitchDetector {
@@ -10,7 +11,15 @@ class PitchDetector {
 
   /// 音量下限，實際門檻會依環境底噪自動調整
   static const _startGate = 0.0006, _holdGate = 0.0003;
+
+  /// 門檻上限：環境再吵，近距離撥弦也一定能通過
+  static const _maxGate = 0.01;
   double _floor = double.infinity;
+
+  /// 最近一個區塊的收音狀態
+  InputStats stats = InputStats.empty;
+
+  void resetNoiseFloor() => _floor = double.infinity;
   PitchDetector(this.sampleRate);
 
   /// 回傳頻率 (Hz)；太小聲或無法判斷時回傳 null
@@ -31,7 +40,9 @@ class PitchDetector {
     }
     final rms = sqrt(energy / n);
     if (rms < _floor) _floor = rms;
-    final gate = sustaining ? max(_floor * 1.6, _holdGate) : max(_floor * 3, _startGate);
+    final gate = min(
+        sustaining ? max(_floor * 1.6, _holdGate) : max(_floor * 3, _startGate), _maxGate);
+    stats = InputStats(rms, _floor, gate);
     if (rms < gate) return _reject(rms);
 
     final rate = sampleRate / 2;

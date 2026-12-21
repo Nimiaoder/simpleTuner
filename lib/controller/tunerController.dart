@@ -8,6 +8,7 @@ import '../audio/pitchStabilizer.dart';
 import '../audio/tonePlayer.dart';
 import '../data/tuningCatalog.dart';
 import '../model/headStyle.dart';
+import '../model/inputStats.dart';
 import '../model/instrument.dart';
 import '../model/musicNote.dart';
 import '../model/tuning.dart';
@@ -28,6 +29,15 @@ class TunerController extends ChangeNotifier {
   final _detector = PitchDetector(MicService.sampleRate);
   final _store = SettingsStore();
   final _stabilizer = PitchStabilizer();
+
+  /// 每個收音區塊更新一次，只給診斷畫面使用
+  final inputStats = ValueNotifier<InputStats>(InputStats.empty);
+  String get micSourceLabel => _mic.sourceLabel;
+
+  /// 收音中斷偵測：太久沒收到資料就重新連線
+  static const _stallTimeout = Duration(seconds: 3);
+  Timer? _watchdog;
+  DateTime _lastFrameAt = DateTime.now();
 
   Instrument instrument = instrumentCatalog.first;
   late Tuning tuning = instrument.tunings.first;
@@ -74,6 +84,7 @@ class TunerController extends ChangeNotifier {
       hasPermission = false;
     }
     _listening = hasPermission;
+    if (_listening) _startWatchdog();
     notifyListeners();
   }
 
@@ -100,7 +111,29 @@ class TunerController extends ChangeNotifier {
     await start();
   }
 
+  /// 重新建立收音連線並重設底噪估計 (回到前景、收音中斷時使用)
+  Future<void> restart() async {
+    _listening = false;
+    await _mic.stop();
+    _detector.resetNoiseFloor();
+    _clearReading();
+    await start();
+  }
+
+  void _startWatchdog() {
+    _lastFrameAt = DateTime.now();
+    _watchdog?.cancel();
+    _watchdog = Timer.periodic(const Duration(seconds: 1), (_) {
+      final stalled = DateTime.now().difference(_lastFrameAt) > _stallTimeout;
+      if (_listening && !isPlaying && stalled) {
+        _lastFrameAt = DateTime.now();
+        restart();
+      }
+    });
+  }
+
   Future<void> stop() async {
+    _watchdog?.cancel();
     isPlaying = false;
     await _player.stop();
     _listening = false;
@@ -164,8 +197,10 @@ class TunerController extends ChangeNotifier {
   }
 
   void _onFrame(Float64List frame) {
+    _lastFrameAt = DateTime.now();
     if (isPlaying) return;
     final raw = _detector.detect(frame, sustaining: frequency != null);
+    inputStats.value = _detector.stats;
     final hz = raw != null && _isPlausible(raw) ? _stabilizer.add(raw) : null;
     if (hz == null) {
       if (++_silentFrames == 25) _clearReading(); // 約 0.6 秒無聲後歸位
@@ -228,6 +263,8 @@ class TunerController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _watchdog?.cancel();
+    inputStats.dispose();
     unawaited(_mic.dispose());
     unawaited(_player.dispose());
     super.dispose();

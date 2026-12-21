@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:record/record.dart';
 
@@ -11,6 +12,7 @@ class MicService {
   final List<double> _buffer = [];
   StreamSubscription<Uint8List>? _subscription;
   int? _oddByte;
+  String sourceLabel = '';
 
   /// 回傳 false 代表沒有麥克風權限
   Future<bool> start(void Function(Float64List frame) onFrame) async {
@@ -18,9 +20,11 @@ class MicService {
     Stream<Uint8List> stream;
     try {
       stream = await _recorder.startStream(_config(AndroidAudioSource.unprocessed));
+      sourceLabel = Platform.isAndroid ? '未處理麥克風' : 'iOS 內建麥克風';
     } catch (_) {
       // 部分機型不支援未處理音源，改用一般麥克風
       stream = await _recorder.startStream(_config(AndroidAudioSource.mic));
+      sourceLabel = '一般麥克風';
     }
     _subscription = stream.listen((chunk) {
       _append(chunk);

@@ -24,7 +24,7 @@ class _TunerPageState extends State<TunerPage> {
     super.initState();
     _lifecycle = AppLifecycleListener(
       onHide: _controller.stop,
-      onShow: _controller.start,
+      onShow: _controller.restart,
     );
     WakelockPlus.enable();
     _controller.load().then((_) => _controller.start());

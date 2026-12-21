@@ -3,6 +3,7 @@ import '../../app/appColors.dart';
 import '../../controller/tunerController.dart';
 import '../widget/woodBackground.dart';
 import 'a4Setting.dart';
+import 'inputDiagnosticsSetting.dart';
 import 'settingsSection.dart';
 
 /// 設定頁：依「大分類」分組，新增設定時加進對應分類即可
@@ -24,6 +25,8 @@ class SettingsPage extends StatelessWidget {
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.ink)),
               ]),
               SettingsSection(title: '調音', children: [A4Setting(controller: controller)]),
+              SettingsSection(
+                  title: '進階', children: [InputDiagnosticsSetting(controller: controller)]),
             ]),
           ),
         ),

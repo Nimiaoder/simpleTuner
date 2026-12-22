@@ -7,13 +7,13 @@ class PitchDetector {
   final int sampleRate;
   static const _minHz = 27.0, _maxHz = 500.0;
   /// 週期清晰度門檻 (越小越嚴格)：起音要求嚴格以排除雜音，持續中放寬以保留尾音
-  static const _startClarity = 0.12, _sustainClarity = 0.22;
+  static const _startClarity = 0.12, _sustainClarity = 0.25;
 
   /// 音量下限，實際門檻會依環境底噪自動調整
   static const _startGate = 0.0006, _holdGate = 0.0003;
 
   /// 門檻上限：環境再吵，近距離撥弦也一定能通過
-  static const _maxGate = 0.01;
+  static const _maxGate = 0.007;
   double _floor = double.infinity;
 
   /// 最近一個區塊的收音狀態
